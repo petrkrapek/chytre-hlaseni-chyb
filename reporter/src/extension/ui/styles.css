@@ -18,6 +18,13 @@
   --line: #d4d6e0;
 }
 
+/* Drawn as big as the NIS draws itself (nisScale() in core/nis.ts; App.tsx
+   sets it, the window and the dock count in their own pixels). */
+.dock,
+.window,
+.mark {
+  zoom: var(--nis-scale, 1);
+}
 .dock,
 .window {
   position: fixed;
@@ -217,6 +224,14 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .dock-entry__marker--live {
     animation: none;
+  }
+}
+/* A little narrower than the mock's menu (the dock drawn bigger in the real
+   Chameleon, see .dock above): tighter, so "Návody k obrazovce" still fits. */
+@container (width < 228px) {
+  .dock-entry {
+    gap: 8px;
+    padding: 0 8px 0 12px;
   }
 }
 /* Only as wide as an icon (Chameleon's collapsed menu): icons only, like

@@ -2,8 +2,9 @@ import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { HintManual } from "../../shared/hint.ts";
-import { NIS_MENU, SEGMENT_MS, UI_TAG } from "../core/config.ts";
+import { NIS_MENU, REAL_NIS_MENU, SEGMENT_MS, UI_TAG } from "../core/config.ts";
 import { DEMO } from "../core/demo.ts";
+import { nisScale } from "../core/nis.ts";
 import {
   addAttachments,
   discard,
@@ -35,8 +36,8 @@ function useFocusOnMount<T extends HTMLElement>() {
   return ref;
 }
 
-/** Chameleon's left menu as we know it from the mock. */
-function knownMenu(): Element | null {
+/** The mock Chameleon's left menu. */
+function mockMenu(): Element | null {
   return document.querySelector(NIS_MENU);
 }
 
@@ -66,45 +67,95 @@ function cornerColumn(): Element | null {
   return column;
 }
 
-// The page is looked at again at most this often (a layout read).
-const CORNER_MS = 2000;
+/**
+ * The colour behind the element (its own background or the nearest
+ * ancestor's that has one) when it is dark enough for the dock's white
+ * text; undefined otherwise.
+ */
+function darkBackdrop(element: Element): string | undefined {
+  for (let at: Element | null = element; at !== null; at = at.parentElement) {
+    const colour = getComputedStyle(at).backgroundColor;
+    const [r = 0, g = 0, b = 0, alpha = 1] = (
+      colour.match(/[\d.]+/g) ?? []
+    ).map(Number);
+    if (alpha > 0) {
+      return 0.3 * r + 0.6 * g + 0.1 * b < 140 ? colour : undefined;
+    }
+  }
+  return undefined;
+}
+
+// The page is looked at again at most this often (layout and style reads).
+const LOOK_MS = 2000;
 
 /**
- * Keeps the dock as wide as Chameleon's left menu while it is resized, and
- * follows the menu to a new element when Chameleon re-renders it. Sets the
- * style directly, so a drag does not re-render the window.
+ * Keeps the dock on Chameleon's left menu: as wide while it is resized, at
+ * its left edge, and following it to a new element when Chameleon
+ * re-renders it. Outside the mock it also takes the menu's colour, and our
+ * whole UI the size the NIS draws itself in (nisScale()). Sets the styles
+ * directly, so a drag does not re-render the window.
  */
-function useMenuWidth(dock: RefObject<HTMLElement | null>) {
+function useMenu(dock: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     let menu: Element | null = null;
-    const sizes = new ResizeObserver(([entry]) => {
-      // A crashed page unmounts the menu; the dock keeps its last width.
-      const menu = entry?.target;
-      const width = menu?.getBoundingClientRect().width ?? 0;
-      if (menu?.isConnected !== true || width === 0) {
+    let scale = 1;
+    // The dock counts in its own pixels, the page's times the scale.
+    function place() {
+      const rect = menu?.getBoundingClientRect();
+      // A crashed page unmounts the menu; the dock keeps its last place.
+      if (
+        rect === undefined ||
+        menu?.isConnected !== true ||
+        rect.width === 0
+      ) {
         return;
       }
-      dock.current?.style.setProperty("width", `${String(width)}px`);
-    });
+      dock.current?.style.setProperty("left", `${String(rect.left / scale)}px`);
+      dock.current?.style.setProperty(
+        "width",
+        `${String(rect.width / scale)}px`,
+      );
+    }
+    const sizes = new ResizeObserver(place);
     let looked = -Infinity;
     function follow() {
-      let found = knownMenu();
-      if (found === null && DEMO && performance.now() - looked > CORNER_MS) {
+      let found = mockMenu() ?? document.querySelector(REAL_NIS_MENU);
+      if (performance.now() - looked > LOOK_MS) {
         looked = performance.now();
-        found = cornerColumn();
+        if (found === null && DEMO) {
+          found = cornerColumn();
+        }
+        if (nisScale() !== scale) {
+          scale = nisScale();
+          dock.current?.parentElement?.style.setProperty(
+            "--nis-scale",
+            String(scale),
+          );
+          place();
+        }
+        const colour =
+          found === null || found.matches(NIS_MENU)
+            ? undefined
+            : darkBackdrop(found);
+        if (colour !== undefined) {
+          dock.current?.style.setProperty("--sidebar", colour);
+        }
       }
       if (found !== null && found !== menu) {
         menu = found;
         sizes.disconnect();
         sizes.observe(found);
+        place();
       }
     }
     const tree = new MutationObserver(follow);
     tree.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener("resize", follow);
     follow();
     return () => {
       tree.disconnect();
       sizes.disconnect();
+      window.removeEventListener("resize", follow);
     };
   }, [dock]);
 }
@@ -123,8 +174,8 @@ interface Layers {
  * live in the browser's top layer, above anything the page draws. The dock
  * sits behind the page's windows and dialogs; it comes up (into the top
  * layer, under our window) while the pointer is on the mark, then the dock,
- * or focus is in either, until Esc. The demo on an NIS we do not know
- * keeps it up: its menu may stack above the dock and hide it for good. A popover or modal dialog the page
+ * or focus is in either, until Esc. The demo outside the mock keeps it up:
+ * there the menu may stack above the dock and hide it for good. A popover or modal dialog the page
  * opens lands above ours in the top layer, so then we raise ourselves again
  * (a modal dialog still makes us inert until it closes). Returns the cleanup.
  */
@@ -133,7 +184,7 @@ function layer({ mark, dock, frame }: Layers): () => void {
   let focused = false;
   let conceal: ReturnType<typeof setTimeout> | undefined;
   function up() {
-    return hovered || focused || (DEMO && knownMenu() === null);
+    return hovered || focused || (DEMO && mockMenu() === null);
   }
 
   // Showing moves an element to the top of the top layer, so all of ours
@@ -259,7 +310,7 @@ export function App() {
   const { shown, tab, report, dictation } = state;
   // Closing a report with something in it asks first, in the report tab.
   const [confirming, setConfirming] = useState(false);
-  useMenuWidth(dock);
+  useMenu(dock);
   useEffect(() => {
     if (
       mark.current !== null &&

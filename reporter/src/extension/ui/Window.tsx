@@ -1,6 +1,7 @@
 import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useState } from "preact/hooks";
 
+import { nisScale } from "../core/nis.ts";
 import { Icon } from "./icons.tsx";
 
 // Chameleon's window frame (its WindowFrame/Modal): a title bar to drag it
@@ -44,10 +45,22 @@ function clamp(value: number, [min, max]: readonly [number, number]): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/**
+ * The viewport in the window's own pixels: the window is drawn zoomed by
+ * nisScale() (styles.css), so its lengths are the page's over the scale.
+ */
+function viewport() {
+  const scale = nisScale();
+  return {
+    scale,
+    vw: window.innerWidth / scale,
+    vh: window.innerHeight / scale,
+  };
+}
+
 /** The rect, moved and shrunk only as far as needed to be inside the viewport. */
 function inViewport({ x, y, w, h }: Rect): Rect {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const { vw, vh } = viewport();
   const fitW = clamp(w, [Math.min(MIN_W, vw), vw]);
   const fitH = clamp(h, [Math.min(MIN_H, vh), vh]);
   return {
@@ -65,7 +78,7 @@ function initialRect(): Rect {
   const h = 650;
   return inViewport({
     x: 8,
-    y: window.innerHeight - DOCK_H - 8 - h,
+    y: viewport().vh - DOCK_H - 8 - h,
     w: 400,
     h,
   });
@@ -90,14 +103,16 @@ export function Window({
   // moves; pointer capture does not reach into the PDF viewer.
   const [dragging, setDragging] = useState(false);
 
-  // A smaller viewport pushes the window back inside it.
+  // A smaller viewport pushes the window back inside it; so does showing
+  // it, as the NIS may draw itself bigger by then (its forms came up).
   useEffect(() => {
     function onResize() {
       setRect((current) => inViewport(current));
     }
+    onResize();
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, []);
+  }, [shown]);
 
   // Esc for the window's owner, Ctrl/⌘+Enter submits. (Chameleon's own
   // dialogs ignore Esc; ours keep it so they are quick to get out of the way.)
@@ -129,10 +144,9 @@ export function Window({
     setDragging(true);
     const start = rect;
     function move(moveEvent: PointerEvent) {
-      const dx = moveEvent.clientX - event.clientX;
-      const dy = moveEvent.clientY - event.clientY;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const { scale, vw, vh } = viewport();
+      const dx = (moveEvent.clientX - event.clientX) / scale;
+      const dy = (moveEvent.clientY - event.clientY) / scale;
       const next = { ...start };
       if (grip === "move") {
         next.x = clamp(start.x + dx, [0, vw - start.w]);

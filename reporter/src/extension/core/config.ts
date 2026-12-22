@@ -25,6 +25,8 @@ export function isNisPage(): boolean {
 // Chameleon's left menu (resizable, icons only when narrow): the dock
 // covers its footer and follows its width.
 export const NIS_MENU = ".window-list";
+// The same in the real Chameleon (MOÚ's test NIS, 12/2026): a table cell.
+export const REAL_NIS_MENU = "#leftTab";
 
 // Tag of the shadow host that holds our UI; the recorder blocks it.
 export const UI_TAG = "hack-reporter-ui";
