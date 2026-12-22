@@ -25,13 +25,14 @@ export function ImageButton({ draft, sending, onAttach }: ImageButtonProps) {
     <>
       <button
         type="button"
-        class="btn btn--ghost btn--icon images__button"
+        class="btn btn--ghost images__button"
         aria-label={label}
         title={label}
         disabled={sending || full}
         onClick={() => picker.current?.click()}
       >
         <Icon name="image" size={18} />
+        Obrázek
       </button>
       <input
         ref={picker}

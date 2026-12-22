@@ -57,13 +57,13 @@ function pause(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Folded words of 4+ letters, cut to five: "uložení" and "uložit" meet. */
+/** Folded words of 4+ letters, cut to four: "uložení" and "uložit" meet. */
 function stems(text: string): Set<string> {
   return new Set(
     fold(text)
       .split(/[^a-z0-9]+/)
       .filter((word) => word.length >= 4)
-      .map((word) => word.slice(0, 5)),
+      .map((word) => word.slice(0, 4)),
   );
 }
 
@@ -124,9 +124,13 @@ function sectionOf(manual: number, anchor: string): string {
   return next === -1 ? from : from.slice(0, next);
 }
 
-/** Stems of the words every report has, which name no manual's section. */
+/**
+ * Stems of the words reports are made of whatever they are about (the
+ * form's starters among them), which name no manual's section.
+ */
 const COMPLAINT = stems(
-  "nejde nefunguje nelze nemůžu nemohu chyba chybu problém potřebuji prosím nevím",
+  "nejde nefunguje nelze nemůžu nemohu chyba problém potřebuji prosím nevím " +
+    "pomalé zamrzlo vyskočila špatné údaje návrh zlepšení",
 );
 
 // The manual's section whose words the report's text shares most (but for

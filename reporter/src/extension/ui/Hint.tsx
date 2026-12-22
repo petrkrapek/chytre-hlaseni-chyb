@@ -10,8 +10,9 @@ import { Icon } from "./icons.tsx";
 // in the report tab's reader) and its steps. Asked again (the user
 // paused typing), the answer shown stays, dimmed, until the new one
 // replaces it. Not sure or nothing found: a card saying there is no
-// suggestion yet, with a prompt to describe the problem (after sending:
-// nothing), also when the server or the extension's worker gave no answer;
+// suggestion yet, with a prompt to describe the problem (before the user
+// wrote anything and after sending: nothing), also when the server or the
+// extension's worker gave no answer;
 // the extension gone (reloaded under the page): the same card asking to
 // refresh the page; a fault of the system: one neutral line.
 // The cited manuals show with every kind.
@@ -22,10 +23,12 @@ interface HintProps {
   read: string[];
   /** The report is already sent: no prompt to describe, no "Pomohlo to?". */
   sent: boolean;
+  /** The user wrote something: only then a missing suggestion asks for more. */
+  described: boolean;
   onOpen: (manual: HintManual) => void;
 }
 
-export function Hint({ suggestion, read, sent, onOpen }: HintProps) {
+export function Hint({ suggestion, read, sent, described, onOpen }: HintProps) {
   switch (suggestion.status) {
     case "off":
       return null;
@@ -49,6 +52,7 @@ export function Hint({ suggestion, read, sent, onOpen }: HintProps) {
           solved={undefined}
           busy
           sent={sent}
+          ask={!sent && described}
           onOpen={onOpen}
         />
       );
@@ -59,6 +63,7 @@ export function Hint({ suggestion, read, sent, onOpen }: HintProps) {
           solved={suggestion.solved}
           busy={false}
           sent={sent}
+          ask={!sent && described}
           onOpen={onOpen}
         />
       );
@@ -101,13 +106,15 @@ interface AnswerProps {
   /** Being asked again: dimmed, with a small spinner. */
   busy: boolean;
   sent: boolean;
+  /** Without a suggestion, ask the user to describe the problem more. */
+  ask: boolean;
   onOpen: (manual: HintManual) => void;
 }
 
-function Answer({ response, solved, busy, sent, onOpen }: AnswerProps) {
+function Answer({ response, solved, busy, sent, ask, onOpen }: AnswerProps) {
   const { status, kind, text, steps, manuals } = response;
   if (status === "unavailable") {
-    return sent ? null : <NoHint busy={busy}>{null}</NoHint>;
+    return ask ? <NoHint busy={busy}>{null}</NoHint> : null;
   }
   // The manuals it comes from, for every kind, right under the text, so
   // the link to the manual is in view without scrolling.
@@ -143,7 +150,7 @@ function Answer({ response, solved, busy, sent, onOpen }: AnswerProps) {
     );
   }
   if (status === "none" || kind === "nejasne") {
-    if (!sent) {
+    if (ask) {
       return <NoHint busy={busy}>{refs}</NoHint>;
     }
     return (

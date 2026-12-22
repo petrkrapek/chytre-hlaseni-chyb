@@ -399,6 +399,9 @@ textarea {
   background: #fff;
   resize: none;
 }
+textarea::placeholder {
+  color: #8a91a1;
+}
 textarea:focus {
   outline: 2px solid #4d86c0;
   outline-offset: -1px;
@@ -419,6 +422,75 @@ textarea:disabled {
   padding: 8px 16px;
   border-top: 1px solid var(--line);
   background: #e7e7ef;
+}
+/* Starters under the empty text box: what reports most often begin with,
+   one click each; lighter and smaller than the buttons that act. They go
+   once there is text, so the suggestion has their room. */
+.starters {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.starter {
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--lavender);
+}
+.starter:hover {
+  background: var(--button);
+}
+.starter:focus-visible {
+  outline: 2px solid var(--header);
+  outline-offset: 1px;
+}
+.starters:disabled .starter {
+  opacity: 0.7;
+  cursor: default;
+}
+/* What goes with the report by itself: at the foot of the form, under the
+   suggestion, so one sentence is seen to be enough. */
+.along {
+  flex: none;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.along h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.along ul {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.along li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.along li > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.along .icon {
+  color: #2f8a3a;
 }
 /* Chameleon's buttons (its "speedButton"): a flat colour, rounded, no
    border, the label larger than the form's text and never bold. */

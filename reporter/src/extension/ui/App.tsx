@@ -640,6 +640,39 @@ function ReportContent({
   );
 }
 
+// What reports most often start with (reporter/seed/scenarios.json):
+// offered while the text box is empty, a click writes one into it, for the
+// user to go on or just send.
+const STARTERS = [
+  "Nejde uložit",
+  "Je to pomalé",
+  "Zamrzlo to",
+  "Vyskočila chyba",
+  "Špatné údaje",
+  "Návrh na zlepšení",
+];
+
+/** What goes with the report without the user writing it, as the form lists it. */
+function sentAlong(draft: Draft): string[] {
+  const { pageTitle, nisUser, nisRole, nisDepartment, patientName } = draft;
+  const { events, failedRequests, consoleErrors } = draft.recording;
+  const errors = failedRequests + consoleErrors;
+  const user = [
+    nisRole === "" ? nisUser : `${nisUser} (${nisRole})`,
+    nisDepartment,
+  ].filter((part) => part !== "");
+  return [
+    pageTitle === "" ? "" : `Obrazovka: ${pageTitle}`,
+    user.length === 0 ? "" : `Uživatel: ${user.join(", ")}`,
+    patientName === "" ? "" : `Pacient: ${patientName}`,
+    // The demo build records nothing, and shows the product as it is.
+    events.length > 0 || DEMO
+      ? `Záznam posledních ${String(SEGMENT_MS / 1000)}–${String((2 * SEGMENT_MS) / 1000)} s práce`
+      : "",
+    errors > 0 ? `Chyby systému: ${String(errors)}×` : "",
+  ].filter((item) => item !== "");
+}
+
 interface ReportFormProps {
   draft: Draft;
   sending: boolean;
@@ -717,6 +750,7 @@ function ReportForm({
           <textarea
             ref={textarea}
             value={draft.message}
+            placeholder="Např. po kliknutí na Uložit se nic nestalo."
             disabled={sending}
             onInput={(event) =>
               setDraft({ message: event.currentTarget.value })
@@ -724,6 +758,27 @@ function ReportForm({
           />
         </label>
         <Dictation field={textarea} />
+        {draft.message.trim() === "" && (
+          <fieldset
+            class="starters"
+            aria-label="Časté problémy"
+            disabled={sending}
+          >
+            {STARTERS.map((starter) => (
+              <button
+                key={starter}
+                type="button"
+                class="starter"
+                onClick={() => {
+                  setDraft({ message: `${starter} ` });
+                  textarea.current?.focus();
+                }}
+              >
+                {starter}
+              </button>
+            ))}
+          </fieldset>
+        )}
         <ImageList draft={draft} sending={sending} error={imageError} />
         {/* Once the extension is reloaded under the page nothing it asks
             gets an answer: the card asking to refresh the page, at once
@@ -732,8 +787,20 @@ function ReportForm({
           suggestion={extensionAlive() ? suggestion : { status: "failed" }}
           read={readByHint(draft)}
           sent={false}
+          described={draft.message.trim() !== ""}
           onOpen={onOpen}
         />
+        <section class="along">
+          <h4>S hlášením odejde automaticky</h4>
+          <ul>
+            {sentAlong(draft).map((item) => (
+              <li key={item}>
+                <Icon name="check" size={14} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
       <div class="actions">
         {images && (
@@ -834,10 +901,18 @@ function Sent({ id, ticket, suggestion, onOpen, onClose }: SentProps) {
     <div class="pane">
       <Result
         tone="ok"
-        after={<Hint suggestion={suggestion} read={[]} sent onOpen={onOpen} />}
+        after={
+          <Hint
+            suggestion={suggestion}
+            read={[]}
+            sent
+            described
+            onOpen={onOpen}
+          />
+        }
       >
         <h3>Hlášení odesláno</h3>
-        <p>IT oddělení ho dostalo i se záznamem obrazovky.</p>
+        <p>Děkujeme. IT oddělení ho dostalo i se záznamem obrazovky.</p>
         <span class="result__number">{number}</span>
       </Result>
       <div class="actions">
