@@ -124,12 +124,18 @@ function sectionOf(manual: number, anchor: string): string {
   return next === -1 ? from : from.slice(0, next);
 }
 
-// The manual's section whose words the report's text shares most (its
-// heading counts twice; a section with steps, the screen's and the role's
-// manuals a little more): the paragraph before its steps, and the steps. Without text, or with too
-// little in common, no suggestion.
+/** Stems of the words every report has, which name no manual's section. */
+const COMPLAINT = stems(
+  "nejde nefunguje nelze nemůžu nemohu chyba chybu problém potřebuji prosím nevím",
+);
+
+// The manual's section whose words the report's text shares most (but for
+// the words every report has; its heading counts twice; a section with
+// steps, the screen's and the role's manuals a little more): the paragraph
+// before its steps, and the steps. Without text, or with too little in
+// common, no suggestion.
 function hint({ message, pageTitle, audiences }: HintRequest): HintResponse {
-  const typed = [...stems(message)];
+  const typed = [...stems(message)].filter((stem) => !COMPLAINT.has(stem));
   const here = new Set(manualsForScreen(manuals, pageTitle).map((m) => m.id));
   const best = chunks
     .map((chunk) => ({

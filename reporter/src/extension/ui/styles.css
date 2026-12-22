@@ -10,6 +10,7 @@
   --titlebar: #163d62;
   --content: #f0f0f4;
   --lavender: #ddddf5;
+  --button: #cacaf6;
   --green: #90e092;
   --orange: #f8a841;
   --red: #e09092;
@@ -316,16 +317,19 @@ kbd {
   outline-offset: -2px;
 }
 /* Chameleon's window icons: solid tiles, the glyph in translucent white. */
+/* Chameleon's form buttons (its "sysButton"): rounded, the colour seen
+   through at 75 %, the icon dark on it. */
 .titlebar__button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 24px;
+  width: 27px;
+  height: 25px;
   padding: 0;
   border: 0;
-  color: #ffffffb3;
-  background: #0666d1;
+  border-radius: 3px;
+  color: #00000073;
+  background: #0669d8;
 }
 .tabs + .titlebar__button {
   margin-left: auto;
@@ -338,7 +342,7 @@ kbd {
   background: #c50f19;
 }
 .titlebar__button:hover:not(:disabled) {
-  color: #fff;
+  color: #000000bf;
 }
 .titlebar__button:disabled {
   opacity: 0.4;
@@ -416,17 +420,19 @@ textarea:disabled {
   border-top: 1px solid var(--line);
   background: #e7e7ef;
 }
+/* Chameleon's buttons (its "speedButton"): a flat colour, rounded, no
+   border, the label larger than the form's text and never bold. */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 32px;
+  height: 34px;
   padding: 0 12px;
-  border: 1px solid #0000001f;
-  border-radius: 2px;
-  font-size: 14px;
+  border: 0;
+  border-radius: 3px;
+  font-size: 16px;
   white-space: nowrap;
-  background: var(--lavender);
+  background: var(--button);
 }
 a.btn {
   text-decoration: none;
@@ -444,20 +450,17 @@ a.btn {
   cursor: default;
 }
 .btn--green {
-  font-weight: 500;
   background: var(--green);
 }
 .btn--orange {
-  font-weight: 500;
   background: var(--orange);
 }
 .btn--icon {
   justify-content: center;
-  width: 32px;
+  width: 34px;
   padding: 0;
 }
 .btn--ghost {
-  border-color: transparent;
   background: none;
 }
 .btn--ghost:hover:not(:disabled) {
@@ -466,7 +469,6 @@ a.btn {
 }
 .btn kbd {
   margin-right: -4px;
-  font-weight: 400;
 }
 .icon--spinner {
   animation: spin 0.9s linear infinite;
@@ -560,7 +562,7 @@ a.btn {
 .btn--small {
   height: 28px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 /* Looking: what is being read, then the answer's shape, breathing. */
 .seek {
