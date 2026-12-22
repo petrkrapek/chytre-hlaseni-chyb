@@ -17,6 +17,7 @@ import {
   type ReportInput,
 } from "../../shared/report.ts";
 import { jsonParse } from "../../shared/std.ts";
+import { DEMO } from "./demo.ts";
 import {
   CollectResponseSchema,
   collectRequest,
@@ -41,6 +42,10 @@ export interface Recording {
 // does not answer (the recorder is missing on this page). `settleMs`: once
 // the page's requests in flight have ended, waiting at most that long.
 export async function collectRecording(settleMs = 0): Promise<Recording> {
+  // The demo build has no recorder (demo.ts).
+  if (DEMO) {
+    return { events: [], failedRequests: 0, consoleErrors: 0 };
+  }
   const requestId = crypto.randomUUID();
   const events = await new Promise<ReportInput["events"]>((resolve) => {
     function onMessage(event: MessageEvent) {
@@ -76,7 +81,9 @@ export async function collectRecording(settleMs = 0): Promise<Recording> {
 
 /** Holds the recorder's buffer while a report is open (config.ts), or releases it. */
 export function holdRecording(on: boolean): void {
-  window.postMessage(holdRequest(on));
+  if (!DEMO) {
+    window.postMessage(holdRequest(on));
+  }
 }
 
 /** What the user is told when the background or the server gives no answer. */

@@ -8,6 +8,8 @@ import { type ClientConfig, ClientConfigSchema } from "../../shared/config.ts";
 import type { MetricEvent } from "../../shared/metrics.ts";
 import { jsonParse } from "../../shared/std.ts";
 import { SERVER_URL } from "../core/config.ts";
+import { startDemoBackground } from "../core/demo-backend.ts";
+import { DEMO } from "../core/demo.ts";
 import { RuntimeMessageSchema, type SubmitResult } from "../core/messages.ts";
 
 const client = hc<Api>(SERVER_URL);
@@ -98,6 +100,10 @@ async function loadConfig(): Promise<ClientConfig | null> {
 const hints = new Map<number, AbortController>();
 
 export default defineBackground(() => {
+  if (DEMO) {
+    startDemoBackground();
+    return;
+  }
   browser.runtime.onMessage.addListener((raw, sender, sendResponse) => {
     const message = RuntimeMessageSchema.safeParse(raw);
     if (!message.success) {

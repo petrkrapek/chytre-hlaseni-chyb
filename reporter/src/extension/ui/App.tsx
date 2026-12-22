@@ -2,7 +2,8 @@ import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 
 import type { HintManual } from "../../shared/hint.ts";
-import { NIS_MENU, SEGMENT_MS } from "../core/config.ts";
+import { NIS_MENU, SEGMENT_MS, UI_TAG } from "../core/config.ts";
+import { DEMO } from "../core/demo.ts";
 import {
   addAttachments,
   discard,
@@ -34,6 +35,40 @@ function useFocusOnMount<T extends HTMLElement>() {
   return ref;
 }
 
+/** Chameleon's left menu as we know it from the mock. */
+function knownMenu(): Element | null {
+  return document.querySelector(NIS_MENU);
+}
+
+/**
+ * The demo on an NIS whose page we do not know (core/demo.ts): the widest
+ * narrow column in the page's bottom-left corner, taken for its left menu;
+ * null when the corner belongs to something as wide as the page.
+ */
+function cornerColumn(): Element | null {
+  const { innerWidth, innerHeight } = window;
+  let column: Element | null = null;
+  for (
+    let element =
+      document
+        .elementsFromPoint(4, innerHeight - 4)
+        .find((hit) => hit.localName !== UI_TAG) ?? null;
+    element !== null && element !== document.body;
+    element = element.parentElement
+  ) {
+    const { left, bottom, width, height } = element.getBoundingClientRect();
+    const narrow = width >= 40 && width <= innerWidth * 0.4;
+    const inCorner = left <= 2 && bottom >= innerHeight - 2;
+    if (narrow && inCorner && height >= innerHeight / 2) {
+      column = element;
+    }
+  }
+  return column;
+}
+
+// The page is looked at again at most this often (a layout read).
+const CORNER_MS = 2000;
+
 /**
  * Keeps the dock as wide as Chameleon's left menu while it is resized, and
  * follows the menu to a new element when Chameleon re-renders it. Sets the
@@ -51,8 +86,13 @@ function useMenuWidth(dock: RefObject<HTMLElement | null>) {
       }
       dock.current?.style.setProperty("width", `${String(width)}px`);
     });
+    let looked = -Infinity;
     function follow() {
-      const found = document.querySelector(NIS_MENU);
+      let found = knownMenu();
+      if (found === null && DEMO && performance.now() - looked > CORNER_MS) {
+        looked = performance.now();
+        found = cornerColumn();
+      }
       if (found !== null && found !== menu) {
         menu = found;
         sizes.disconnect();
@@ -83,7 +123,8 @@ interface Layers {
  * live in the browser's top layer, above anything the page draws. The dock
  * sits behind the page's windows and dialogs; it comes up (into the top
  * layer, under our window) while the pointer is on the mark, then the dock,
- * or focus is in either, until Esc. A popover or modal dialog the page
+ * or focus is in either, until Esc. The demo on an NIS we do not know
+ * keeps it up: its menu may stack above the dock and hide it for good. A popover or modal dialog the page
  * opens lands above ours in the top layer, so then we raise ourselves again
  * (a modal dialog still makes us inert until it closes). Returns the cleanup.
  */
@@ -91,6 +132,9 @@ function layer({ mark, dock, frame }: Layers): () => void {
   let hovered = false;
   let focused = false;
   let conceal: ReturnType<typeof setTimeout> | undefined;
+  function up() {
+    return hovered || focused || (DEMO && knownMenu() === null);
+  }
 
   // Showing moves an element to the top of the top layer, so all of ours
   // are shown again, bottom to top; that would blur the focused one, so it
@@ -102,7 +146,7 @@ function layer({ mark, dock, frame }: Layers): () => void {
       if (element.matches(":popover-open")) {
         element.hidePopover();
       }
-      if (element !== dock || hovered || focused) {
+      if (element !== dock || up()) {
         element.showPopover();
       }
     }
@@ -114,7 +158,7 @@ function layer({ mark, dock, frame }: Layers): () => void {
     if (hovered || focused) {
       clearTimeout(conceal);
     }
-    if ((hovered || focused) !== dock.matches(":popover-open")) {
+    if (up() !== dock.matches(":popover-open")) {
       raise();
     }
   }

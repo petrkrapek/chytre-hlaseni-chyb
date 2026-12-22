@@ -7,6 +7,7 @@
     "dev": "pnpm run \"/^dev:/\"",
     "dev:server": "pnpm db:push && NODE_ENV=development tsx watch --clear-screen=false --include \"static/*\" --env-file-if-exists=.env src/server/main.ts",
     "dev:extension": "wxt",
+    "build:demo": "NODE_ENV=production wxt build --mode demo -e background -e reporter",
     "dev:css": "tailwindcss -i ./src/input.css -o ./static/styles.css --watch",
     "start": "pnpm db:push && pnpm css:build && tsx --env-file-if-exists=.env src/server/main.ts",
     "css:build": "tailwindcss -i ./src/input.css -o ./static/styles.css --minify",
